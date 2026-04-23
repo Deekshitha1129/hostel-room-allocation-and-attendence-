@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hostel Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --border: #2e3250;
+    --accent: #6c8aff; --success: #34d399; --warning: #fbbf24; --danger: #f87171;
+    --text: #e8eaf6; --muted: #7b82a8; --font: 'DM Sans', sans-serif; --mono: 'DM Mono', monospace;
+  }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 28px 0; position: fixed; height: 100vh; }
+  .logo { padding: 0 24px 28px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .logo h1 { font-size: 15px; font-weight: 600; color: var(--accent); }
+  .logo p  { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 11px 24px; cursor: pointer; font-size: 13.5px; color: var(--muted); transition: all 0.15s; border-left: 3px solid transparent; }
+  .nav-item:hover  { color: var(--text); background: var(--surface2); }
+  .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: var(--surface2); }
+  .main { margin-left: 220px; flex: 1; padding: 32px 36px; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .page-title { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+  .page-sub { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 32px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 18px; }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+  .stat-value { font-size: 30px; font-weight: 600; margin-top: 8px; font-family: var(--mono); }
+  .stat-card.accent  .stat-value { color: var(--accent); }
+  .stat-card.success .stat-value { color: var(--success); }
+  .stat-card.warning .stat-value { color: var(--warning); }
+  .stat-card.danger  .stat-value { color: var(--danger); }
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .table-header { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .table-header h3 { font-size: 14px; font-weight: 500; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { padding: 11px 16px; text-align: left; font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; background: var(--surface2); border-bottom: 1px solid var(--border); }
+  td { padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .badge.present, .badge.paid, .badge.available { background: rgba(52,211,153,0.12); color: var(--success); }
+  .badge.absent, .badge.pending, .badge.full    { background: rgba(248,113,113,0.12); color: var(--danger); }
+  .badge.empty { background: rgba(251,191,36,0.12); color: var(--warning); }
+  .search-row { display: flex; gap: 10px; margin-bottom: 20px; }
+  input, select { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--font); font-size: 13px; padding: 9px 14px; outline: none; transition: border 0.15s; }
+  input:focus, select:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--muted); }
+  .btn { padding: 9px 18px; border-radius: 8px; border: none; font-family: var(--font); font-size: 13px; font-weight: 500; cursor: pointer; transition: opacity 0.15s; }
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-success { background: var(--success); color: #000; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+  .form-card h3 { font-size: 14px; font-weight: 500; margin-bottom: 16px; }
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  #toast { position: fixed; bottom: 28px; right: 28px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 20px; font-size: 13px; opacity: 0; transform: translateY(10px); transition: all 0.25s; z-index: 999; }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.success { border-color: var(--success); color: var(--success); }
+  #toast.error   { border-color: var(--danger); color: var(--danger); }
+  .usn-cell { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .pct-low { color: var(--danger); font-weight: 500; }
+  .pct-ok  { color: var(--success); }
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="logo">
+    <h1>HostelMS</h1>
+    <p>Management System</p>
+  </div>
+  <div class="nav-item active" onclick="showPage('dashboard', this)">&#9635; Dashboard</div>
+  <div class="nav-item" onclick="showPage('students', this)">&#128101; Students</div>
+  <div class="nav-item" onclick="showPage('attendance', this)">&#9989; Attendance</div>
+  <div class="nav-item" onclick="showPage('rooms', this)">&#127968; Rooms</div>
+  <div class="nav-item" onclick="showPage('fees', this)">&#128176; Fees</div>
+</nav>
+
+<main class="main">
+
+  <!-- Dashboard -->
+  <div id="page-dashboard" class="page active">
+    <div class="page-title">Dashboard</div>
+    <div class="page-sub">Live overview of the hostel</div>
+    <div class="stats-grid">
+      <div class="stat-card accent"><div class="stat-label">Total Students</div><div class="stat-value" id="d-students">—</div></div>
+      <div class="stat-card success"><div class="stat-label">Rooms Available</div><div class="stat-value" id="d-available">—</div></div>
+      <div class="stat-card warning"><div class="stat-label">Rooms Full</div><div class="stat-value" id="d-full">—</div></div>
+      <div class="stat-card danger"><div class="stat-label">Fee Defaulters</div><div class="stat-value" id="d-fees">—</div></div>
+      <div class="stat-card danger"><div class="stat-label">Low Attendance</div><div class="stat-value" id="d-att">—</div></div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-header"><h3>All Students</h3></div>
+      <table>
+        <thead><tr><th>Name</th><th>USN</th><th>Block</th><th>Room</th><th>Warden</th></tr></thead>
+        <tbody id="dash-students"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Students -->
+  <div id="page-students" class="page">
+    <div class="page-title">Students</div>
+    <div class="page-sub">Search and view student details</div>
+    <div class="search-row">
+      <input id="usn-input" type="text" placeholder="Enter USN e.g. NNM24CS074" style="width:260px">
+      <button class="btn btn-primary" onclick="searchStudent()">Search</button>
+      <button class="btn" style="background:var(--surface2)" onclick="loadStudents()">Show All</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>USN</th><th>Email</th><th>Phone</th><th>Block</th><th>Room</th><th>Warden</th></tr></thead>
+        <tbody id="students-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Attendance -->
+  <div id="page-attendance" class="page">
+    <div class="page-title">Attendance</div>
+    <div class="page-sub">Mark and view attendance records</div>
+    <div class="form-card">
+      <h3>Mark Attendance</h3>
+      <div class="form-row">
+        <input id="att-usn"    type="text" placeholder="USN e.g. NNM24CS074" style="width:220px">
+        <input id="att-date"   type="date" style="width:160px">
+        <select id="att-status" style="width:130px">
+          <option value="Present">Present</option>
+          <option value="Absent">Absent</option>
+        </select>
+        <button class="btn btn-primary" onclick="markAttendance()">Mark</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-header"><h3>Attendance Summary</h3></div>
+      <table>
+        <thead><tr><th>Name</th><th>USN</th><th>Block</th><th>Present</th><th>Total</th><th>Percentage</th></tr></thead>
+        <tbody id="att-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Rooms -->
+  <div id="page-rooms" class="page">
+    <div class="page-title">Rooms</div>
+    <div class="page-sub">Room occupancy and allocation</div>
+    <div class="form-card">
+      <h3>Allocate Room to Student</h3>
+      <div class="form-row">
+        <input id="alloc-usn"  type="text"   placeholder="USN e.g. NNM24CS074" style="width:220px">
+        <input id="alloc-room" type="number" placeholder="Room ID (1 to 6)"     style="width:160px">
+        <button class="btn btn-primary" onclick="allocateRoom()">Allocate</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-header"><h3>Room Occupancy</h3></div>
+      <table>
+        <thead><tr><th>Room ID</th><th>Block</th><th>Capacity</th><th>Occupied</th><th>Vacant</th><th>Status</th></tr></thead>
+        <tbody id="rooms-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Fees -->
+  <div id="page-fees" class="page">
+    <div class="page-title">Fee Records</div>
+    <div class="page-sub">Track and update payment status</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>USN</th><th>Block</th><th>Amount</th><th>Payment Date</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="fees-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+  function showPage(name, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    el.classList.add('active');
+    if (name === 'dashboard')  loadDashboard();
+    if (name === 'students')   loadStudents();
+    if (name === 'attendance') loadAttendance();
+    if (name === 'rooms')      loadRooms();
+    if (name === 'fees')       loadFees();
+  }
+
+  function toast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show ' + type;
+    setTimeout(() => t.className = '', 3000);
+  }
+
+  async function loadDashboard() {
+    const d = await fetch('/api/dashboard').then(r => r.json());
+    document.getElementById('d-students').textContent  = d.total_students;
+    document.getElementById('d-available').textContent = d.rooms_available;
+    document.getElementById('d-full').textContent      = d.rooms_full;
+    document.getElementById('d-fees').textContent      = d.fee_defaulters;
+    document.getElementById('d-att').textContent       = d.low_attendance;
+    const rows = await fetch('/api/students').then(r => r.json());
+    document.getElementById('dash-students').innerHTML = rows.map(s =>
+      `<tr><td>${s.student_name}</td><td class="usn-cell">${s.usn}</td><td>${s.block}</td><td>${s.room_id}</td><td>${s.warden_name}</td></tr>`
+    ).join('');
+  }
+
+  async function loadStudents() {
+    renderStudents(await fetch('/api/students').then(r => r.json()));
+  }
+  async function searchStudent() {
+    const usn = document.getElementById('usn-input').value.trim();
+    if (!usn) return loadStudents();
+    renderStudents(await fetch('/api/student/search?usn=' + usn).then(r => r.json()));
+  }
+  function renderStudents(rows) {
+    document.getElementById('students-body').innerHTML = rows.length
+      ? rows.map(s => `<tr><td>${s.student_name}</td><td class="usn-cell">${s.usn}</td><td>${s.email}</td><td>${s.phone}</td><td>${s.block}</td><td>${s.room_id}</td><td>${s.warden_name}</td></tr>`).join('')
+      : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">No students found</td></tr>';
+  }
+
+  async function loadAttendance() {
+    const rows = await fetch('/api/attendance').then(r => r.json());
+    document.getElementById('att-body').innerHTML = rows.map(r =>
+      `<tr><td>${r.name}</td><td class="usn-cell">${r.usn}</td><td>${r.block}</td><td>${r.present_days}</td><td>${r.total_days}</td><td class="${r.attendance_pct < 75 ? 'pct-low' : 'pct-ok'}">${r.attendance_pct}%</td></tr>`
+    ).join('');
+  }
+  async function markAttendance() {
+    const usn  = document.getElementById('att-usn').value.trim();
+    const date = document.getElementById('att-date').value;
+    if (!usn || !date) return toast('Please enter USN and date', 'error');
+    const res = await fetch('/api/attendance/mark', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ usn, date, status: document.getElementById('att-status').value })
+    }).then(r => r.json());
+    if (res.success) { toast('Attendance marked!'); loadAttendance(); }
+    else toast('Error: ' + res.error, 'error');
+  }
+
+  async function loadRooms() {
+    const rows = await fetch('/api/rooms').then(r => r.json());
+    document.getElementById('rooms-body').innerHTML = rows.map(r =>
+      `<tr><td>${r.room_id}</td><td>${r.block}</td><td>${r.capacity}</td><td>${r.occupied}</td><td>${r.seats_available}</td><td><span class="badge ${r.room_status.toLowerCase()}">${r.room_status}</span></td></tr>`
+    ).join('');
+  }
+  async function allocateRoom() {
+    const usn     = document.getElementById('alloc-usn').value.trim();
+    const room_id = document.getElementById('alloc-room').value;
+    if (!usn || !room_id) return toast('Please enter USN and Room ID', 'error');
+    const res = await fetch('/api/rooms/allocate', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ usn, room_id: parseInt(room_id) })
+    }).then(r => r.json());
+    if (res.success) { toast('Room allocated!'); loadRooms(); loadDashboard(); }
+    else toast('Error: ' + res.error, 'error');
+  }
+
+  async function loadFees() {
+    const rows = await fetch('/api/fees').then(r => r.json());
+    document.getElementById('fees-body').innerHTML = rows.map(r =>
+      `<tr><td>${r.name}</td><td class="usn-cell">${r.usn}</td><td>${r.block}</td><td>&#8377;${Number(r.amount).toLocaleString()}</td><td>${r.payment_date ? r.payment_date.split('T')[0] : '—'}</td><td><span class="badge ${r.status.toLowerCase()}">${r.status}</span></td><td>${r.status==='Pending' ? `<button class="btn btn-success btn-sm" onclick="payFee(${r.student_id})">Mark Paid</button>` : '—'}</td></tr>`
+    ).join('');
+  }
+  async function payFee(student_id) {
+    const res = await fetch('/api/fees/pay', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({student_id})
+    }).then(r => r.json());
+    if (res.success) { toast('Fee marked as paid!'); loadFees(); loadDashboard(); }
+    else toast('Error: ' + res.error, 'error');
+  }
+
+  loadDashboard();
+  document.getElementById('att-date').valueAsDate = new Date();
+</script>
+</body>
+</html>
