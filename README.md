@@ -233,7 +233,7 @@ All endpoints return JSON responses and support the following operations:
   {
     "student_id": 1,
     "student_name": "Deekshitha",
-    "usn": "NNM24CS074",
+    "usn": "your_usn",
     "email": "deekshitha@student.com",
     "phone": "9876543210",
     "room_id": 1,
@@ -252,7 +252,7 @@ All endpoints return JSON responses and support the following operations:
 **Mark Attendance Request:**
 ```json
 {
-  "usn": "NNM24CS074",
+  "usn": "your_usn",
   "date": "2024-09-05",
   "status": "Present"
 }
@@ -267,7 +267,7 @@ All endpoints return JSON responses and support the following operations:
 **Allocate Room Request:**
 ```json
 {
-  "usn": "NNM24CS074",
+  "usn": "your_usn",
   "room_id": 2
 }
 ```
@@ -294,7 +294,7 @@ All endpoints return JSON responses and support the following operations:
 - Click on any navigation item to switch modules
 
 ### Students
-- **Search**: Enter USN (e.g., `NNM24CS074`) and click "Search"
+- **Search**: Enter USN (e.g., `your_usn`) and click "Search"
 - **Show All**: View complete student list with all details
 - Contact students via displayed email and phone
 
